@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MORTON’S TATTOOS – Consent Form</title>
+
+<!-- Tattoo-style font -->
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap" rel="stylesheet">
+
+<!-- Signature Pad -->
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+
+<!-- PDF Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body { margin:0; font-family: Arial, sans-serif; background:#111; color:#000; }
+h1 { font-family:'Cinzel', serif; letter-spacing:3px; text-align:center; }
+.container { max-width:900px; margin:40px auto; background:#fff; padding:30px; border-radius:10px; }
+input, select, textarea { width:100%; padding:10px; margin-bottom:15px; font-size:16px; }
+label { font-weight:bold; display:block; margin-bottom:5px; }
+canvas { border:2px solid #000; border-radius:5px; }
+button { padding:12px; font-size:16px; cursor:pointer; margin-top:10px; }
+.hidden { display:none; }
+.required-error { border:2px solid red; }
+
+/* LEGAL MODAL */
+#legalGate { position:fixed; inset:0; background:#111; display:flex; justify-content:center; align-items:center; z-index:9999; }
+.legalBox { background:#fff; padding:30px; max-width:90%; border-radius:10px; text-align:left; overflow-y:auto; max-height:90vh; }
+#agreeBtn:disabled { background:#555; cursor:not-allowed; }
+
+/* Thank you overlay */
+#thankYou { position:fixed; inset:0; background:rgba(0,0,0,0.9); color:#fff; display:flex; justify-content:center; align-items:center; z-index:9999; font-size:24px; display:none; text-align:center; flex-direction:column; }
+</style>
+</head>
+
+<body>
+
+<!-- LEGAL MODAL -->
+<div id="legalGate">
+  <div class="legalBox">
+    <h1>MORTON’S TATTOOS</h1>
+    <h3>Client Legal Agreement</h3>
+    <p>
+    I understand that tattooing is a permanent procedure and may involve risks including infection, allergic reactions, scarring, or skin irritation. 
+    I acknowledge that results may vary and that no guarantees are made regarding exact outcomes.
+    </p>
+    <p>
+    All equipment has been sterilized and hygiene protocols have been followed. Mortons Tattoos cannot be held responsible for allergic reactions or complications beyond reasonable care.
+    </p>
+    <p>
+    I accept full responsibility for my decision to receive a tattoo and confirm I am voluntarily choosing to proceed. 
+    I understand that tattoos are permanent and may change over time. I have read and understood all information provided.
+    </p>
+    <label><input type="checkbox" id="agreeCheck"> I have read and agree to continue</label><br><br>
+    <button id="agreeBtn" disabled>Continue to Form</button>
+  </div>
+</div>
+
+<!-- Thank you overlay -->
+<div id="thankYou">
+  <h1>Thank you!</h1>
+  <p>Your consent form has been submitted successfully.</p>
+</div>
+
+<div class="container">
+<h1>MORTON’S TATTOOS</h1>
+<p>Address: Flat 9 Regent Street | Phone: 07368151141 | Email: mortonsservices30@gmail.com</p>
+
+<form id="consentForm" action="https://formspree.io/f/xkovzqde" method="POST">
+
+<label>Full Name<span style="color:red">*</span></label>
+<input name="Full Name" required>
+
+<label>Date of Birth<span style="color:red">*</span></label>
+<input type="date" name="DOB" required>
+
+<label>Date</label>
+<input type="text" id="todayDate" name="Date" readonly>
+
+<label>Phone Number</label>
+<input name="Phone">
+
+<label>Email</label>
+<input type="email" name="Email">
+
+<label>Medical Conditions?</label>
+<select id="medicalSelect" name="Medical">
+  <option>No</option>
+  <option>Yes</option>
+</select>
+
+<div id="medicalDetailsBox" class="hidden">
+<label>If yes, explain</label>
+<textarea name="Medical Details"></textarea>
+</div>
+
+<label>Payment Method</label>
+<select id="paymentMethod" name="Payment">
+  <option>Bank Transfer</option>
+  <option>Cash</option>
+  <option>Free Tattoo</option>
+</select>
+
+<div id="paymentDetailsBox">
+<label>Amount Paid</label>
+<input name="Amount Paid" type="text">
+<label>Already Paid?</label>
+<select name="Already Paid"><option>Yes</option><option>No</option></select>
+</div>
+
+<label>Interested in Free Touch-Up?</label>
+<select name="Touch Up">
+  <option>Yes</option>
+  <option>No</option>
+</select>
+<p style="font-size:14px;">
+*Free touch-up offered at least 2 weeks after healing, within 6 weeks of your tattoo. Covers small adjustments or color correction only. Please contact MORTON’S TATTOOS by phone or email to book. Does not include completely new designs.*
+</p>
+
+<h3>Customer Signature</h3>
+<div style="text-align:center;">
+  <canvas id="custSig" width="400" height="120"></canvas>
+</div>
+<button type="button" id="clearCust">Clear Signature</button>
+
+<h3>Artist Signature</h3>
+<div style="text-align:center;">
+  <canvas id="artSig" width="400" height="120"></canvas>
+</div>
+<button type="button" id="clearArt">Clear Signature</button>
+
+<button type="button" id="pdfBtn">Download PDF Snapshot</button>
+<button type="submit">Submit Form</button>
+<button type="button" id="clearAll">Clear All Fields</button>
+</form>
+</div>
+
+<script>
+// Auto-fill today's date
+document.getElementById("todayDate").value = new Date().toLocaleDateString();
+
+// LEGAL MODAL
+const agreeCheck = document.getElementById("agreeCheck");
+const agreeBtn = document.getElementById("agreeBtn");
+agreeCheck.onchange = () => agreeBtn.disabled = !agreeCheck.checked;
+agreeBtn.onclick = () => document.getElementById("legalGate").style.display = "none";
+
+// CONDITIONAL MEDICAL FIELD
+const medicalSelect = document.getElementById("medicalSelect");
+const medicalDetailsBox = document.getElementById("medicalDetailsBox");
+medicalSelect.onchange = () => {
+  medicalDetailsBox.style.display = medicalSelect.value === "Yes" ? "block" : "none";
+}
+
+// CONDITIONAL PAYMENT FIELD
+const paymentMethod = document.getElementById("paymentMethod");
+const paymentDetailsBox = document.getElementById("paymentDetailsBox");
+paymentMethod.onchange = () => {
+  paymentDetailsBox.style.display = paymentMethod.value === "Free Tattoo" ? "none" : "block";
+}
+
+// SIGNATURE PADS
+function setupSignaturePad(canvasId){
+  const canvas = document.getElementById(canvasId);
+  const pad = new SignaturePad(canvas, { minWidth:1, maxWidth:2 });
+
+  function resizeCanvas(){
+    const ratio = Math.max(window.devicePixelRatio || 1,1);
+    canvas.width = canvas.offsetWidth * ratio;
+    canvas.height = canvas.offsetHeight * ratio;
+    canvas.getContext("2d").scale(ratio, ratio);
+    pad.clear();
+  }
+
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+  return pad;
+}
+
+const custPad = setupSignaturePad("custSig");
+const artPad = setupSignaturePad("artSig");
+
+document.getElementById("clearCust").onclick = () => custPad.clear();
+document.getElementById("clearArt").onclick = () => artPad.clear();
+
+// CLEAR ALL FORM FIELDS
+document.getElementById("clearAll").onclick = () => {
+  document.getElementById("consentForm").reset();
+  custPad.clear();
+  artPad.clear();
+  medicalDetailsBox.style.display = "none";
+  paymentDetailsBox.style.display = paymentMethod.value === "Free Tattoo" ? "none" : "block";
+}
+
+// HIGHLIGHT REQUIRED FIELDS & SUBMIT
+document.getElementById("consentForm").addEventListener("submit", function(e){
+  let valid = true;
+  const requiredFields = this.querySelectorAll("[required]");
+  requiredFields.forEach(f=>{
+    if(!f.value){
+      f.classList.add("required-error");
+      valid=false;
+    } else { f.classList.remove("required-error"); }
+  });
+  if(!valid){ e.preventDefault(); alert("Please fill all required fields"); return; }
+
+  e.preventDefault();
+  document.getElementById("thankYou").style.display="flex";
+
+  // PDF Snapshot with watermark
+  const { jsPDF } = window.jspdf;
+  html2canvas(document.querySelector(".container")).then(c=>{
+    const pdf = new jsPDF("p","pt","a4");
+    const imgData = c.toDataURL("image/png");
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = c.height*(pdfWidth/c.width);
+    pdf.addImage(imgData,"PNG",0,0,pdfWidth,pdfHeight);
+    pdf.setFontSize(20);
+    pdf.setTextColor(200);
+    pdf.text("MORTON’S TATTOOS", pdfWidth/2,20,{align:"center"});
+    const date = new Date().toLocaleDateString().replace(/\//g,"-");
+    pdf.save(`Mortons_Tattoos_Consent_${date}.pdf`);
+  });
+
+  // Submit to Formspree
+  this.submit();
+});
+
+// Auto-update payment details box on load
+paymentDetailsBox.style.display = paymentMethod.value === "Free Tattoo" ? "none" : "block";
+</script>
+</body>
+</html>
